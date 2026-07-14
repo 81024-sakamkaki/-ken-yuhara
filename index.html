@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>🎒 東海道クイズラリー 🎒</title>
+    <style>
+        /* 画面全体の背景にリアルな木目の画像を設定 */
+        body { 
+            font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Segoe UI", sans-serif;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-image: url('https://images.unsplash.com/photo-1541185933-ef5d8ed016c2?auto=format&fit=crop&w=1200&q=80');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        .container { 
+            background: rgba(255, 255, 255, 0.9); 
+            max-width: 650px; 
+            width: 100%;
+            margin: 0 auto; 
+            padding: 30px; 
+            border-radius: 16px; 
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            box-sizing: border-box;
+            z-index: 10;
+            position: relative;
+        }
+
+        /* グラデーション文字のタイトル */
+        h1 { 
+            font-size: 32px;
+            margin: 0 0 5px 0; 
+            background: linear-gradient(to right, #d35400, #f39c12);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.2));
+            text-align: center;
+        }
+
+        .subtitle { color: #486581; margin-bottom: 25px; font-weight: bold; text-align: center; }
+        
+        /* 💡 リアルな木目の写真を使った木札風ボタン 💡 */
+        button { 
+            cursor: pointer; 
+            padding: 16px; 
+            border-radius: 10px; 
+            background-image: url('https://images.unsplash.com/photo-1533090161767-e6ffed986c88?auto=format&fit=crop&w=300&q=80'); 
+            background-size: cover;
+            border: 4px solid #5c3a21; 
+            color: #ffffff;
+            font-weight: bold; 
+            font-size: 18px; 
+            width: 100%; 
+            margin: 10px 0; 
+            text-align: center; 
+            text-shadow: 2px 2px 2px #000000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.5);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 7px 14px rgba(0,0,0,0.6); }
+        button:active { transform: translateY(2px); box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        
+        .page { display: none; }
+        .active { display: block; }
+
+        .quiz-box { background: rgba(240, 244, 248, 0.85); padding: 20px; border-radius: 8px; margin: 15px 0; border: 1px solid #cbd5e1; text-align: left; }
+        .quiz-box h2 { margin-top: 0; color: #102a43; }
+
+        .btn-blue { 
+            background-image: linear-gradient(rgba(0,123,255,0.4), rgba(0,123,255,0.4)), url('https://images.unsplash.com/photo-1533090161767-e6ffed986c88?auto=format&fit=crop&w=300&q=80');
+            border-color: #004085;
+        }
+
+        .result-title { font-size: 28px; font-weight: bold; margin-bottom: 15px; text-align: center; }
+        .explanation-text { font-size: 16px; line-height: 1.6; background: #fff; padding: 15px; border-radius: 8px; border: 1px solid #cbd5e1; margin-bottom: 20px; color: #334e68; }
+
+        /* 💡 右下で動くキャラクターと吹き出し 💡 */
+        .char-fixed-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            z-index: 100;
+        }
+        .char-bubble {
+            background: #fff8e1;
+            border: 3px solid #ffe082;
+            border-radius: 12px;
+            padding: 12px;
+            max-width: 220px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #5d4037;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            margin-bottom: 10px;
+            position: relative;
+            animation: floatAnim 3s ease-in-out infinite alternate;
+        }
+        .char-bubble::after {
+            content: ""; position: absolute; bottom: -12px; right: 25px;
+            border-width: 12px 12px 0; border-style: solid; border-color: #fff8e1 transparent; display: block; width: 0;
+        }
+        .char-bubble::before {
+            content: ""; position: absolute; bottom: -16px; right: 24px;
+            border-width: 13px 13px 0; border-style: solid; border-color: #ffe082 transparent; display: block; width: 0; z-index: -1;
+        }
+        
+        .char-avatar-wrapper {
+            position: relative;
+            width: 90px; height: 90px;
+            animation: floatAnim 3s ease-in-out infinite alternate;
+        }
+        .char-avatar {
+            font-size: 55px;
+            background: #ffffff;
+            border: 3px solid #6e3f10;
+            border-radius: 50%;
+            width: 80px; height: 80px;
+            display: flex; justify-content: center; align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        
+        .char-hand {
+            position: absolute;
+            top: 15px;
+            left: -15px;
+            font-size: 30px;
+            transform-origin: bottom right;
+            animation: waveHand 0.5s ease-in-out infinite alternate;
+        }
+
+        @keyframes floatAnim {
+            0% { transform: translateY(0); }
+            100% { transform: translateY(-10px); }
+        }
+
+        @keyframes waveHand {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(-25deg); }
+        }
+    </style>
+</head>
+<body>
+
+<audio id="bgm" src="bgm.mp3" loop></audio>
+
+<div class="container">
+
+    <div id="intro-page" class="page active">
+        <h1>🎒 東海道クイズラリー 🎒</h1>
+        <p class="subtitle">〜 歴史ある街道を旅しよう 〜</p>
+        <button onclick="startQuiz()">クイズをはじめる！ 🚀</button>
+        <button onclick="goToBoard()" class="btn-blue">🏆 満点おめでとうボードを見に行く 🏆</button>
+    </div>
+
+    <div id="quiz-page" class="page">
+        <h1>🎒 東海道クイズラリー 🎒</h1>
+        <div class="quiz-box">
+            <h2 id="question-number">第 1 問</h2>
+            <p id="question-text" style="font-size: 18px; font-weight: bold; margin-bottom: 20px;"></p>
+            <div id="choices-area"></div>
+        </div>
+        <p style="font-weight: bold; font-size: 18px; text-align: center;">現在のスコア: <span id="current-score" style="color: #d35400; font-size: 22px;">0</span> / 10 点</p>
+    </div>
+
+    <div id="explanation-page" class="page">
+        <h1>🎒 東海道クイズ・解説 🎒</h1>
+        <div class="quiz-box">
+            <div id="result-status" class="result-title"></div>
+            <p style="font-weight: bold; color: #102a43; margin-bottom: 5px;">【正解】</p>
+            <p id="correct-answer-text" style="font-size: 18px; font-weight: bold; color: #d35400; margin: 0 0 15px 0;"></p>
+            
+            <p style="font-weight: bold; color: #102a43; margin-bottom: 5px;">【解説】</p>
+            <div id="explanation-content" class="explanation-text"></div>
+        </div>
+        <button id="next-btn" onclick="advanceNext()">次の問題へすすむ ➡️</button>
+    </div>
+
+</div>
+
+<div class="char-fixed-container">
+    <div class="char-bubble" id="char-speech">
+        おいらは旅人のとうかいどうくんだヨ！はやくクイズをはじめるボタンをおしてねー！
+    </div>
+    <div class="char-avatar-wrapper">
+        <div class="char-avatar">👨‍歩</div>
+        <div class="char-hand">👋</div>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        { 
+            q: "東海道クイズ第1問：東海道はどこからどこまで？", 
+            c: ["日本橋から三条大橋", "日本橋から日光", "京都から大阪", "浅草から五条大橋"], 
+            a: 0, 
+            ex: "え、まさか間違えてないよね？東海道ってのはねぇ、江戸の「日本橋」から京都の「三条大橋」までなんだよ。基本中の基本すぎて、間違えたらちょっと恥ずかしいレベルだヨ？ウケるー！"
+        },
+        { 
+            q: "東海道クイズ第2問：日本橋があるのは何県？", 
+            c: ["神奈川県", "東京都", "千葉県", "埼玉県"], 
+            a: 1, 
+            ex: "はい正解は「東京都」でーす！日本の中心なんだからこれくらいはねぇ？「埼玉県」とか選んじゃった人は、ちょっとお江戸の歴史をナメすぎだヨ〜、クスクス！"
+        },
+        { 
+            q: "東海道クイズ第3問：現在の神奈川県にある、箱根宿の近くにある有名な湖は？", 
+            c: ["浜名湖", "芦ノ湖", "琵琶湖", "中禅寺湖"], 
+            a: 1, 
+            ex: "「芦ノ湖」にきまってるじゃん！箱根といえば芦ノ湖なの！間違えて琵琶湖とか選んだお寝坊さんは、滋賀県まで一気にワープしちゃってまーす！お疲れ様だヨ！"
+        },
+        { 
+            q: "東海道クイズ第4問：静岡県にある、お茶の生産で有名な宿場は？", 
+            c: ["金谷宿", "鞠子宿", "府中宿", "掛川宿"], 
+            a: 0, 
+            ex: "正解は金谷宿だよ。え？お茶と言えば静岡なんだから楽勝だったでしょ？もし外してたら、今日からお茶を飲む資格はありませーん！お水を飲んでてねー！"
+        },
+        { 
+            q: "東海道クイズ第5問：大井川を渡るために旅人が利用した、人を肩や台に乗せて運ぶ方法を何という？", 
+            c: ["川越し", "渡し船", "橋渡し", "早馬"], 
+            a: 0, 
+            ex: "正解は「川越し」！江戸幕府が意地悪して橋をかけなかったから、マッチョな男たちの肩に乗るしかなかったんだよねー。船とか選んじゃった？残念, 船も禁止されてたんだよーん！"
+        },
+        { 
+            q: "東海道クイズ第6問：愛知県にある、織田信長が今川義元を破った戦いの舞台に近い宿場は？", 
+            c: ["宮宿", "鳴海宿", "岡崎宿", "池鯉鮒宿"], 
+            a: 1, 
+            ex: "正解は「鳴海宿」でーす。歴史の教科書に出てくる「桶狭間の戦い」の近くだよ？これを間違えたら、織田信長に後ろからバッサリ斬られちゃうかもよ〜？ヒエ〜！"
+        },
+        { 
+            q: "東海道クイズ第7問：三重県にある、伊勢神宮への参拝口として賑わった宿場は？", 
+            c: ["桑名宿", "四日市宿", "関宿", "庄野宿"], 
+            a: 2, 
+            ex: "「関宿」が正解！ここを間違えるなんて、神様へのウマいおねだりが足りないんじゃないのぉ？ちゃんとお参りし直してきたほうがいいヨ、フフン！"
+        },
+        { 
+            q: "東海道クイズ第8問：滋賀県にある、日本最大の湖「琵琶湖」の近くにある宿場は？", 
+            c: ["大津宿", "草津宿", "石部宿", "水口宿"], 
+            a: 0, 
+            ex: "答えは「大津宿」だよ。さっき第3問の解説で「琵琶湖は滋賀県」っておいらがヒントをあげたのに、もし間違えてたら人の話を聞いてなさすぎだヨ〜？ウケる！"
+        },
+        { 
+            q: "東海道クイズ第9問：東海道の終点である三条大橋があるのは何県（何府）？", 
+            c: ["大阪府", "京都府", "奈良県", "滋賀県"], 
+            a: 1, 
+            ex: "はい「京都府」！ゴールの京都に決まってるじゃん！まさか大阪とか選んでないよね？そんなことしてたら、いつまでたっても旅が終わらないよーだ！"
+        },
+        { 
+            q: "東海道クイズ第10問：江戸時代に東海道を旅した旅人の一般的な移動手段は？", 
+            c: ["馬", "徒歩", "駕籠（かご）", "船"], 
+            a: 1, 
+            ex: "正解は「徒歩」、つまり自分の足で全部歩くんだよ！現代人みたいにすぐ電車に乗る甘ちゃんじゃないの！さあこれで全問終了だけど、きみの頭は大丈夫だったかなー？"
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    function speakCharacter(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const uttr = new SpeechSynthesisUtterance(text);
+            uttr.lang = 'ja-JP';
+            uttr.pitch = 1.7; // トモコレ風
+            uttr.rate = 1.35; 
+            window.speechSynthesis.speak(uttr);
+        }
+    }
+
+    function startQuiz() {
+        const bgm = document.getElementById("bgm");
+        bgm.play().catch(() => {});
+
+        document.getElementById("intro-page").classList.remove("active");
+        document.getElementById("quiz-page").classList.add("active");
+        
+        const txt = "はーい、第1問スタートォ！間違えたら笑っちゃうからねぇ〜！";
+        document.getElementById("char-speech").innerText = txt;
+        speakCharacter(txt);
+        
+        loadQuestion();
+    }
+
+    function goToBoard() {
+        window.location.href = "https://81024-sakamkaki.github.io/-quiz-/";
+    }
+
+    function loadQuestion() {
+        const currentQuiz = quizData[currentQuestionIndex];
+        document.getElementById("question-number").innerText = `第 ${currentQuestionIndex + 1} 問 / 10問`;
+        document.getElementById("question-text").innerText = currentQuiz.q;
+
+        const choicesArea = document.getElementById("choices-area");
+        choicesArea.innerHTML = "";
+
+        currentQuiz.c.forEach((choice, index) => {
+            const btn = document.createElement("button");
+            btn.innerText = `${index + 1}. ${choice}`;
+            btn.onclick = () => checkAnswer(index);
+            choicesArea.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIndex) {
+        const currentQuiz = quizData[currentQuestionIndex];
+        const resultStatus = document.getElementById("result-status");
+        let bubbleTxt = "";
+        
+        if (selectedIndex === currentQuiz.a) {
+            resultStatus.innerText = "⭕ まぁ、正解でーす。";
+            resultStatus.style.color = "#2b8a3e";
+            bubbleTxt = "あーあ、正解しちゃったかー。つまんないのー！";
+            score++;
+        } else {
+            resultStatus.innerText = "❌ はい、ぶっぶーー！ハズレ！";
+            resultStatus.style.color = "#e03131";
+            bubbleTxt = "ギャハハ！間違えてやんの！ウケるー！";
+        }
+
+        // 吹き出しには一言煽りを入れて、真ん中にはしっかり解説テキストをセット
+        document.getElementById("char-speech").innerText = bubbleTxt;
+        
+        // 音声は真ん中のウザい解説文をすべてフルで読み上げるよ
+        speakCharacter(currentQuiz.ex);
+
+        document.getElementById("correct-answer-text").innerText = `${currentQuiz.a + 1}. ${currentQuiz.c[currentQuiz.a]}`;
+        document.getElementById("explanation-content").innerText = currentQuiz.ex;
+
+        document.getElementById("quiz-page").classList.remove("active");
+        document.getElementById("explanation-page").classList.add("active");
+
+        if (currentQuestionIndex === quizData.length - 1) {
+            document.getElementById("next-btn").innerText = "結果を見てボードへ行く 🏁";
+        } else {
+            document.getElementById("next-btn").innerText = "次の問題へすすむ ➡️";
+        }
+    }
+
+    function advanceNext() {
+        document.getElementById("explanation-page").classList.remove("active");
+        currentQuestionIndex++;
+
+        if (currentQuestionIndex < quizData.length) {
+            document.getElementById("quiz-page").classList.add("active");
+            
+            const txt = `はい、つぎは第 ${currentQuestionIndex + 1} 問だよー。ついてこれてる？`;
+            document.getElementById("char-speech").innerText = txt;
+            speakCharacter(txt);
+            
+            loadQuestion();
+        } else {
+            finishQuiz();
+        }
+    }
+
+    function finishQuiz() {
+        let endTxt = "";
+        if (score === 10) {
+            alert(`🎉 すごいじゃん！10点満点大正解！ 🎉\n\n【3班の暗号】は『 TOFU 』だよ！\nOKを押すと、満点おめでとうボードに案内してあげるヨ！`);
+            endTxt = "満点とかやるじゃーん。暗号はトーフだよ！";
+        } else {
+            alert(`クイズ終了！きみのスコアは ${score} 点だヨ！\n満点じゃないから秘密の暗号はあげませーん！\nOKを押すと、おめでとうボードのページに移動します。`);
+            endTxt = `スコアは ${score} 点だってさ！ダサおるー！`;
+        }
+        
+        speakCharacter(endTxt);
+        window.location.href = "https://81024-sakamkaki.github.io/-quiz-/";
+    }
+</script>
+</body>
+</html>
